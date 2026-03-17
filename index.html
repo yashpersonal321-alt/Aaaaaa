@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS: MARK-X OS (JJARVIX)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+        // 🔥 Updated Firebase Config: jjarvix
+        const firebaseConfig = {
+          apiKey: "AIzaSyBx8WDrK1WSgnLYRmLdbYfhd_vpdylt9X0",
+          authDomain: "jjarvix.firebaseapp.com",
+          databaseURL: "https://jjarvix-default-rtdb.firebaseio.com",
+          projectId: "jjarvix",
+          storageBucket: "jjarvix.firebasestorage.app",
+          messagingSenderId: "328380561395",
+          appId: "1:328380561395:web:56a78de1bff3ff23254486"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        window.db = db; window.dbRef = ref; window.dbSet = set;
+    </script>
+
+    <style>
+        :root { --cyan: #00f2ff; --deep-blue: #00151c; --alert: #ff003c; }
+        body, html { margin: 0; padding: 0; background: var(--deep-blue); color: var(--cyan); font-family: 'Courier New', monospace; overflow: hidden; height: 100vh; }
+        body::before { content: " "; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06)); background-size: 100% 2px, 3px 100%; z-index: 10; pointer-events: none; }
+        .hud-container { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 15; }
+        .side-panel { position: absolute; padding: 15px; border: 1px solid var(--cyan); background: rgba(0, 242, 255, 0.05); font-size: 10px; z-index: 5; }
+        #left-p { top: 20px; left: 20px; } #right-p { top: 20px; right: 20px; text-align: right; }
+        .reactor-container { position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .core { position: absolute; width: 90px; height: 90px; background: radial-gradient(circle, #fff, var(--cyan)); border-radius: 50%; box-shadow: 0 0 50px var(--cyan); z-index: 5; transition: 0.3s; }
+        .ring { position: absolute; border: 2px solid var(--cyan); border-radius: 50%; animation: rotate var(--d) linear infinite; }
+        .r1 { width: 180px; height: 180px; border-style: dashed; --d: 8s; }
+        .r2 { width: 230px; height: 230px; border-style: double; --d: 12s; direction: reverse; opacity: 0.5; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        #display-text { margin-top: 40px; font-size: 1.2rem; text-align: center; width: 85%; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 10px var(--cyan); }
+        .listening .core { background: var(--alert); box-shadow: 0 0 80px var(--alert); }
+    </style>
+</head>
+<body onclick="bootSystem()">
+
+    <div class="hud-container">
+        <div id="left-p" class="side-panel">STATUS: ONLINE<br>SENSORS: ACTIVE<br>PROJECT: JJARVIX</div>
+        <div id="right-p" class="side-panel">USER: BOSS<br>AUTH: LEVEL 10<br>OS: MARK-X</div>
+
+        <div class="reactor-container" id="reactor" onclick="triggerRecognition()">
+            <div class="core"></div>
+            <div class="ring r1"></div>
+            <div class="ring r2"></div>
+        </div>
+        <div id="display-text">TAP TO INITIALIZE JJARVIX</div>
+    </div>
+
+    <audio id="beep" src="https://www.soundjay.com/buttons/beep-01a.mp3"></audio>
+
+    <script>
+        // 🔐 Hardcoded API Key & Model
+        const JARVIS_CONFIG = {
+            API_KEY: "Sk-or-v1-cfb808b215f3fe644dba6c8134b1e73ef5f1df227707aca5b5e803e991ec401d",
+            MODEL: "google/gemini-2.0-flash-001"
+        };
+
+        let isInitialized = false;
+        let memory = [];
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'hi-IN';
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = text.match(/[a-zA-Z]/) ? 'en-US' : 'hi-IN';
+            utter.rate = 1.0;
+            window.speechSynthesis.speak(utter);
+            document.getElementById('display-text').innerText = text;
+        }
+
+        function bootSystem() {
+            if (!isInitialized) {
+                speak("Welcome back, Boss. All systems are operational on jjarvix cloud.");
+                isInitialized = true;
+                // Cloud Log to Firebase
+                if(window.dbSet) {
+                    window.dbSet(window.dbRef(window.db, 'logs/' + Date.now()), { event: "System Boot", status: "Success" });
+                }
+            }
+        }
+
+        function triggerRecognition() {
+            if (!isInitialized) return;
+            try { recognition.start(); } catch(e) {}
+        }
+
+        recognition.onstart = () => {
+            document.body.classList.add('listening');
+            document.getElementById('beep').play();
+            document.getElementById('display-text').innerText = "Listening...";
+        };
+
+        recognition.onend = () => { document.body.classList.remove('listening'); };
+
+        recognition.onresult = async (event) => {
+            const transcript = event.results[0][0].transcript;
+            
+            if (transcript.toLowerCase().includes("open youtube")) {
+                speak("Accessing YouTube, Sir.");
+                window.open("https://www.youtube.com", "_blank");
+                return;
+            }
+
+            speak("Analyzing...");
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${JARVIS_CONFIG.API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        "model": JARVIS_CONFIG.MODEL,
+                        "messages": [
+                            {"role": "system", "content": "You are JARVIS. Speak in witty Hinglish. Call the user Boss or Sir."},
+                            ...memory,
+                            {"role": "user", "content": transcript}
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                const aiReply = data.choices[0].message.content;
+                
+                memory.push({role: "user", content: transcript}, {role: "assistant", content: aiReply});
+                if(memory.length > 6) memory.splice(0, 2);
+
+                speak(aiReply);
+
+            } catch (err) {
+                speak("Sir, connection to the mainframe was interrupted.");
+            }
+        };
+
+        // Hardware Trigger: Volume Up/Down or 'J'
+        window.addEventListener('keydown', (e) => {
+            if (e.keyCode === 38 || e.keyCode === 40 || e.key.toLowerCase() === 'j') {
+                triggerRecognition();
+            }
+        });
+    </script>
+</body>
+  </html>
+  
